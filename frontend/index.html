@@ -9,16 +9,27 @@
   <meta name="apple-mobile-web-app-title" content="Mi Música" />
   <link rel="manifest" href="manifest.json" />
   <title>Mi Música</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
   <style>
     :root {
       --bg: #030303;
+      --bg-sidebar: #030303;
       --surface: #121212;
-      --surface-elevated: #212121;
+      --surface-hover: #212121;
+      --player-bg: #212121;
       --text: #ffffff;
-      --text-muted: #aaaaaa;
-      --accent: #ff0033;
-      --border: #2a2a2a;
+      --text-secondary: rgba(255, 255, 255, 0.7);
+      --text-muted: rgba(255, 255, 255, 0.5);
+      --accent: #ff0000;
+      --border: rgba(255, 255, 255, 0.12);
+      --chip-bg: rgba(255, 255, 255, 0.1);
+      --chip-hover: rgba(255, 255, 255, 0.2);
       --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --sidebar-w: 240px;
+      --player-h: 72px;
+      --topbar-h: 64px;
     }
 
     * {
@@ -26,133 +37,357 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    body {
+    html, body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      padding: 0;
       background-color: var(--bg);
       color: var(--text);
-      padding-bottom: calc(130px + var(--safe-bottom));
+      font-family: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
       overscroll-behavior-y: none;
+      height: 100%;
     }
 
-    header {
-      position: sticky;
+    /* Fondo ambiental estilo YouTube Music */
+    body::before {
+      content: "";
+      position: fixed;
       top: 0;
-      z-index: 20;
-      background: rgba(3, 3, 3, 0.92);
+      left: 0;
+      right: 0;
+      height: 45vh;
+      background: radial-gradient(circle at 20% 0%, rgba(120, 20, 40, 0.35), transparent 60%),
+                  radial-gradient(circle at 80% 10%, rgba(30, 60, 110, 0.25), transparent 55%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* Sidebar (PC) */
+    .sidebar {
+      display: none;
+      flex-direction: column;
+      width: var(--sidebar-w);
+      flex-shrink: 0;
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: var(--player-h);
+      background: rgba(3, 3, 3, 0.85);
+      border-right: 1px solid var(--border);
+      padding: 16px 12px;
+      z-index: 25;
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
-      padding: 12px 16px;
-      border-bottom: 1px solid var(--border);
     }
 
-    .brand-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 10px;
+    @media (min-width: 900px) {
+      .sidebar {
+        display: flex;
+      }
     }
 
     .brand {
       display: flex;
       align-items: center;
       gap: 8px;
-      font-size: 1.2rem;
+      padding: 6px 12px 22px;
+      font-size: 1.35rem;
       font-weight: 700;
-      letter-spacing: -0.3px;
+      letter-spacing: -0.5px;
+      color: var(--text);
+      text-decoration: none;
+      cursor: pointer;
     }
 
-    .brand-dot {
-      width: 24px;
-      height: 24px;
+    .brand-icon {
+      width: 28px;
+      height: 28px;
       background: var(--accent);
       border-radius: 50%;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 0.75rem;
+      flex-shrink: 0;
     }
 
-    .search-box {
+    .side-nav-btn {
       display: flex;
-      gap: 8px;
-    }
-
-    .search-box input {
-      flex: 1;
-      background: var(--surface-elevated);
-      border: 1px solid transparent;
-      border-radius: 999px;
-      color: var(--text);
-      padding: 11px 16px;
-      font-size: 0.95rem;
-      outline: none;
-    }
-
-    .search-box input:focus {
-      border-color: #555;
-    }
-
-    .search-box button {
-      background: var(--text);
-      color: var(--bg);
+      align-items: center;
+      gap: 18px;
+      width: 100%;
+      background: transparent;
       border: none;
-      border-radius: 999px;
-      padding: 0 18px;
-      font-weight: 600;
-      font-size: 0.9rem;
+      color: var(--text-secondary);
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 500;
       cursor: pointer;
+      text-align: left;
+      transition: background 0.15s ease, color 0.15s ease;
     }
 
+    .side-nav-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+    }
+
+    .side-nav-btn.active {
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    .side-divider {
+      height: 1px;
+      background: var(--border);
+      margin: 14px 8px;
+    }
+
+    .side-label {
+      font-size: 0.72rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--text-muted);
+      padding: 4px 14px 8px;
+    }
+
+    /* Main Content Wrapper */
+    .main-wrapper {
+      flex: 1;
+      width: 100%;
+      padding-bottom: calc(140px + var(--safe-bottom));
+    }
+
+    @media (min-width: 900px) {
+      .main-wrapper {
+        margin-left: var(--sidebar-w);
+        padding-bottom: calc(var(--player-h) + 28px);
+      }
+    }
+
+    /* Top Header & Search Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      height: var(--topbar-h);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 0 16px;
+      background: rgba(3, 3, 3, 0.78);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    @media (min-width: 900px) {
+      .topbar {
+        padding: 0 32px;
+      }
+      .mobile-brand {
+        display: none;
+      }
+    }
+
+    .mobile-brand {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      font-size: 1.05rem;
+      flex-shrink: 0;
+    }
+
+    .search-container {
+      flex: 1;
+      max-width: 520px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 8px;
+      padding: 0 12px;
+      height: 40px;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .search-container:focus-within {
+      background: #030303;
+      border-color: rgba(255, 255, 255, 0.35);
+    }
+
+    .search-icon {
+      color: var(--text-secondary);
+      display: inline-flex;
+      margin-right: 10px;
+      flex-shrink: 0;
+    }
+
+    .search-container input {
+      flex: 1;
+      min-width: 0;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-size: 0.95rem;
+      font-family: inherit;
+    }
+
+    .search-container input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .clear-search-btn {
+      display: none;
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      cursor: pointer;
+      padding: 4px;
+      font-size: 1rem;
+    }
+
+    .clear-search-btn.visible {
+      display: inline-flex;
+    }
+
+    /* Main Content */
     main {
-      padding: 14px 16px;
-      max-width: 720px;
+      padding: 18px 16px;
+      max-width: 1180px;
       margin: 0 auto;
     }
 
-    .section-title {
-      font-size: 1.05rem;
-      font-weight: 600;
-      margin: 6px 0 12px;
+    @media (min-width: 900px) {
+      main {
+        padding: 24px 36px;
+      }
+    }
+
+    /* Chips de búsqueda rápida */
+    .chips-row {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 22px;
+      scrollbar-width: none;
+    }
+
+    .chips-row::-webkit-scrollbar {
+      display: none;
+    }
+
+    .chip {
+      background: var(--chip-bg);
       color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 0.875rem;
+      font-weight: 500;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .chip:hover {
+      background: var(--chip-hover);
+    }
+
+    .section-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin: 4px 0 14px;
+    }
+
+    .section-title {
+      font-size: 1.4rem;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      margin: 0;
+    }
+
+    .section-sub {
+      font-size: 0.85rem;
+      color: var(--text-muted);
     }
 
     .status-msg {
-      color: var(--text-muted);
+      color: var(--text-secondary);
       text-align: center;
-      padding: 36px 16px;
+      padding: 48px 16px;
       font-size: 0.95rem;
-      line-height: 1.5;
+      line-height: 1.6;
     }
 
+    /* Lista de canciones estilo YouTube Music */
     .track-list {
       display: flex;
       flex-direction: column;
-      gap: 6px;
     }
 
     .track-item {
       display: flex;
       align-items: center;
-      gap: 12px;
-      padding: 8px;
-      border-radius: 10px;
+      gap: 14px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
       cursor: pointer;
-      transition: background 0.15s ease;
+      transition: background 0.12s ease;
     }
 
-    .track-item:hover,
+    .track-item:hover {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
     .track-item.active {
-      background: var(--surface-elevated);
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .thumb-wrap {
+      position: relative;
+      width: 50px;
+      height: 50px;
+      border-radius: 4px;
+      overflow: hidden;
+      flex-shrink: 0;
+      background: #1c1c1c;
     }
 
     .track-thumb {
-      width: 52px;
-      height: 52px;
-      border-radius: 6px;
+      width: 100%;
+      height: 100%;
       object-fit: cover;
-      flex-shrink: 0;
-      background: #222;
+      display: block;
+    }
+
+    .thumb-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+    }
+
+    .track-item:hover .thumb-overlay,
+    .track-item.active .thumb-overlay {
+      display: flex;
     }
 
     .track-info {
@@ -163,17 +398,202 @@
     .track-title {
       font-size: 0.95rem;
       font-weight: 500;
+      color: var(--text);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      margin-bottom: 3px;
+      margin-bottom: 4px;
     }
 
     .track-item.active .track-title {
-      color: var(--accent);
+      color: #fff;
+      font-weight: 700;
     }
 
     .track-meta {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .track-duration {
+      display: none;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-right: 8px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    @media (min-width: 640px) {
+      .track-duration {
+        display: block;
+      }
+    }
+
+    .icon-btn {
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text);
+    }
+
+    .icon-btn.is-fav {
+      color: var(--text);
+    }
+
+    /* Barra inferior de reproducción estilo YouTube Music */
+    .player-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: calc(56px + var(--safe-bottom));
+      z-index: 40;
+      height: 64px;
+      background: var(--player-bg);
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      display: none;
+      flex-direction: column;
+      box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.5);
+    }
+
+    .player-bar.visible {
+      display: flex;
+    }
+
+    @media (min-width: 900px) {
+      .player-bar {
+        bottom: 0;
+        height: var(--player-h);
+      }
+    }
+
+    .progress-track {
+      position: relative;
+      width: 100%;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.2);
+      cursor: pointer;
+    }
+
+    .progress-track:hover {
+      height: 5px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      position: relative;
+    }
+
+    .player-content {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      padding: 0 12px;
+      gap: 12px;
+    }
+
+    @media (min-width: 900px) {
+      .player-content {
+        grid-template-columns: 1fr 1.2fr 1fr;
+        padding: 0 20px;
+      }
+    }
+
+    /* Izquierda: controles en PC / info en móvil */
+    .player-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      cursor: pointer;
+    }
+
+    .player-controls-desktop {
+      display: none;
+      align-items: center;
+      gap: 6px;
+    }
+
+    @media (min-width: 900px) {
+      .player-controls-desktop {
+        display: flex;
+      }
+      .player-controls-mobile {
+        display: none !important;
+      }
+    }
+
+    .player-time {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-left: 8px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    /* Centro: carátula + título en PC */
+    .player-center {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      cursor: pointer;
+    }
+
+    @media (min-width: 900px) {
+      .player-center {
+        justify-content: center;
+      }
+    }
+
+    .mini-thumb {
+      width: 44px;
+      height: 44px;
+      border-radius: 3px;
+      object-fit: cover;
+      background: #141414;
+      flex-shrink: 0;
+    }
+
+    .mini-meta {
+      min-width: 0;
+      flex: 1;
+    }
+
+    @media (min-width: 900px) {
+      .mini-meta {
+        flex: initial;
+        max-width: 340px;
+      }
+    }
+
+    .mini-title {
+      font-size: 0.9rem;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mini-artist {
       font-size: 0.8rem;
       color: var(--text-muted);
       white-space: nowrap;
@@ -181,167 +601,105 @@
       text-overflow: ellipsis;
     }
 
-    .fav-btn {
-      background: none;
-      border: none;
-      color: var(--text-muted);
-      font-size: 1.25rem;
-      padding: 8px;
-      cursor: pointer;
-      flex-shrink: 0;
-    }
-
-    .fav-btn.is-fav {
-      color: var(--accent);
-    }
-
-    .mini-player {
-      position: fixed;
-      left: 0;
-      right: 0;
-      bottom: calc(58px + var(--safe-bottom));
-      z-index: 30;
-      background: #1a1a1a;
-      border-top: 1px solid var(--border);
-      display: none;
-      flex-direction: column;
-    }
-
-    .mini-player.visible {
-      display: flex;
-    }
-
-    .progress-bar-bg {
-      width: 100%;
-      height: 3px;
-      background: #333;
-      cursor: pointer;
-    }
-
-    .progress-bar-fill {
-      height: 100%;
-      width: 0%;
-      background: var(--accent);
-    }
-
-    .mini-content {
+    /* Derecha: volumen y expandir en PC / play+next en móvil */
+    .player-right {
       display: flex;
       align-items: center;
-      gap: 10px;
-      padding: 8px 12px;
-    }
-
-    .mini-thumb {
-      width: 44px;
-      height: 44px;
-      border-radius: 6px;
-      object-fit: cover;
-      background: #222;
-    }
-
-    .mini-info {
-      flex: 1;
-      min-width: 0;
-      cursor: pointer;
-    }
-
-    .mini-title {
-      font-size: 0.88rem;
-      font-weight: 600;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .mini-artist {
-      font-size: 0.76rem;
-      color: var(--text-muted);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .player-controls {
-      display: flex;
-      align-items: center;
+      justify-content: flex-end;
       gap: 4px;
     }
 
-    .ctrl-btn {
-      background: none;
-      border: none;
-      color: var(--text);
-      font-size: 1.25rem;
-      width: 40px;
-      height: 40px;
-      border-radius: 50%;
-      display: inline-flex;
+    .desktop-right-tools {
+      display: none;
       align-items: center;
-      justify-content: center;
+      gap: 8px;
+    }
+
+    @media (min-width: 900px) {
+      .desktop-right-tools {
+        display: flex;
+      }
+    }
+
+    .vol-slider {
+      width: 88px;
+      height: 4px;
+      accent-color: #fff;
       cursor: pointer;
     }
 
-    .ctrl-btn:active {
-      background: rgba(255, 255, 255, 0.1);
-    }
-
-    nav {
+    /* Bottom Navigation (Móvil) */
+    .bottom-nav {
       position: fixed;
       left: 0;
       right: 0;
       bottom: 0;
-      z-index: 40;
-      height: calc(58px + var(--safe-bottom));
+      z-index: 45;
+      height: calc(56px + var(--safe-bottom));
       padding-bottom: var(--safe-bottom);
-      background: var(--surface);
-      border-top: 1px solid var(--border);
+      background: #181818;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
       display: flex;
       justify-content: space-around;
       align-items: center;
     }
 
-    .nav-btn {
+    @media (min-width: 900px) {
+      .bottom-nav {
+        display: none;
+      }
+    }
+
+    .bottom-nav-btn {
       background: none;
       border: none;
       color: var(--text-muted);
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 3px;
-      font-size: 0.72rem;
+      gap: 4px;
+      font-size: 0.7rem;
+      font-weight: 500;
       cursor: pointer;
       width: 50%;
       padding: 6px 0;
     }
 
-    .nav-btn.active {
+    .bottom-nav-btn.active {
       color: var(--text);
-      font-weight: 600;
     }
 
-    .nav-icon {
-      font-size: 1.2rem;
-    }
-
+    /* Modal Pantalla Completa (Now Playing) */
     .now-playing-modal {
       position: fixed;
       inset: 0;
       z-index: 100;
-      background: linear-gradient(180deg, #2a0f14 0%, #0a0a0a 60%, #030303 100%);
+      background: linear-gradient(180deg, #2d1218 0%, #0d0d0d 55%, #030303 100%);
       display: none;
       flex-direction: column;
-      padding: 20px 24px calc(30px + var(--safe-bottom));
+      padding: 18px 24px calc(28px + var(--safe-bottom));
+      overflow-y: auto;
     }
 
     .now-playing-modal.open {
       display: flex;
     }
 
+    .modal-inner {
+      max-width: 440px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      justify-content: space-between;
+    }
+
     .modal-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 24px;
+      margin-bottom: 20px;
     }
 
     .modal-art {
@@ -349,35 +707,32 @@
       max-width: 340px;
       aspect-ratio: 1 / 1;
       object-fit: cover;
-      border-radius: 14px;
+      border-radius: 10px;
       margin: 0 auto 28px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
-      background: #1a1a1a;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+      background: #141414;
     }
 
     .modal-info {
-      text-align: center;
-      margin-bottom: 24px;
+      text-align: left;
+      margin-bottom: 20px;
     }
 
     .modal-title {
-      font-size: 1.25rem;
+      font-size: 1.4rem;
       font-weight: 700;
+      line-height: 1.25;
       margin-bottom: 6px;
     }
 
     .modal-artist {
-      font-size: 0.95rem;
-      color: var(--text-muted);
-    }
-
-    .seek-container {
-      margin-bottom: 22px;
+      font-size: 1rem;
+      color: var(--text-secondary);
     }
 
     .seek-slider {
       width: 100%;
-      accent-color: var(--accent);
+      accent-color: #fff;
       cursor: pointer;
     }
 
@@ -387,122 +742,266 @@
       font-size: 0.78rem;
       color: var(--text-muted);
       margin-top: 6px;
+      font-variant-numeric: tabular-nums;
     }
 
     .modal-controls {
       display: flex;
-      justify-content: center;
+      justify-content: space-between;
       align-items: center;
-      gap: 24px;
+      max-width: 290px;
+      width: 100%;
+      margin: 22px auto;
     }
 
     .modal-play-btn {
-      width: 68px;
-      height: 68px;
+      width: 72px;
+      height: 72px;
       border-radius: 50%;
-      background: var(--text);
-      color: var(--bg);
-      font-size: 1.6rem;
+      background: #fff;
+      color: #030303;
       border: none;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
     }
+
+    .modal-volume-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      max-width: 300px;
+      width: 100%;
+      margin: 8px auto 0;
+    }
+
+    .modal-volume-row input {
+      flex: 1;
+      accent-color: #fff;
+      cursor: pointer;
+    }
+
+    /* SVG helpers */
+    svg {
+      display: block;
+    }
   </style>
 </head>
 <body>
 
-  <header>
-    <div class="brand-row">
-      <div class="brand">
-        <span class="brand-dot">▶</span>
-        <span>Mi Música</span>
+  <div class="app-shell">
+    <!-- Sidebar (PC) -->
+    <aside class="sidebar">
+      <div class="brand" id="brandHome">
+        <span class="brand-icon">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg>
+        </span>
+        <span>Music</span>
       </div>
-    </div>
-    <form class="search-box" id="searchForm">
-      <input type="text" id="searchInput" placeholder="Buscar canción, artista o género..." autocomplete="off" />
-      <button type="submit">Buscar</button>
-    </form>
-  </header>
 
-  <main>
-    <div class="section-title" id="sectionTitle">Resultados</div>
-    <div id="contentArea">
-      <div class="status-msg">
-        Escribe cualquier canción o artista arriba para empezar a escuchar sin anuncios.
-      </div>
-    </div>
-  </main>
+      <button class="side-nav-btn active" id="sideTabSearch">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+        <span>Principal</span>
+      </button>
 
-  <div class="mini-player" id="miniPlayer">
-    <div class="progress-bar-bg" id="miniProgressBg">
-      <div class="progress-bar-fill" id="miniProgressFill"></div>
+      <button class="side-nav-btn" id="sideTabFavorites">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+        <span>Favoritos</span>
+      </button>
+
+      <div class="side-divider"></div>
+      <div class="side-label">Búsquedas rápidas</div>
+      <button class="side-nav-btn quick-item" data-q="cumbia peruana exitos">Cumbia peruana</button>
+      <button class="side-nav-btn quick-item" data-q="huayno peruano clasicos">Huayno clásico</button>
+      <button class="side-nav-btn quick-item" data-q="salsa romantica mix">Salsa romántica</button>
+      <button class="side-nav-btn quick-item" data-q="rock en español clasicos">Rock en español</button>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="mobile-brand">
+          <span class="brand-icon" style="width:24px;height:24px;">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg>
+          </span>
+          <span>Music</span>
+        </div>
+
+        <form class="search-container" id="searchForm">
+          <span class="search-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+          </span>
+          <input type="text" id="searchInput" placeholder="Buscar canciones, álbumes, artistas..." autocomplete="off" />
+          <button type="button" class="clear-search-btn" id="clearSearchBtn" aria-label="Limpiar">✕</button>
+        </form>
+      </header>
+
+      <main>
+        <div class="chips-row" id="chipsRow">
+          <button class="chip quick-item" data-q="yarita lizeth exitos">Yarita Lizeth</button>
+          <button class="chip quick-item" data-q="marisol cavero">Marisol Cavero</button>
+          <button class="chip quick-item" data-q="sonia morales exitos">Sonia Morales</button>
+          <button class="chip quick-item" data-q="grupo 5 mix">Grupo 5</button>
+          <button class="chip quick-item" data-q="corazon serrano mix">Corazón Serrano</button>
+          <button class="chip quick-item" data-q="baladas en español">Baladas</button>
+          <button class="chip quick-item" data-q="regueton clasico">Reguetón</button>
+        </div>
+
+        <div class="section-header">
+          <h1 class="section-title" id="sectionTitle">Resultados</h1>
+          <span class="section-sub" id="sectionSub"></span>
+        </div>
+
+        <div id="contentArea">
+          <div class="status-msg">
+            Escribe el nombre de cualquier canción o artista arriba, o elige una categoría.
+          </div>
+        </div>
+      </main>
     </div>
-    <div class="mini-content">
-      <img class="mini-thumb" id="miniThumb" src="" alt="" />
-      <div class="mini-info" id="openModalBtn">
-        <div class="mini-title" id="miniTitle">-</div>
-        <div class="mini-artist" id="miniArtist">-</div>
+  </div>
+
+  <!-- Player Bar -->
+  <div class="player-bar" id="miniPlayer">
+    <div class="progress-track" id="miniProgressTrack">
+      <div class="progress-fill" id="miniProgressFill"></div>
+    </div>
+    <div class="player-content">
+      <!-- Izquierda en PC (controles + tiempo) / info en móvil -->
+      <div class="player-controls-desktop">
+        <button class="icon-btn" id="deskPrevBtn" aria-label="Anterior">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+        </button>
+        <button class="icon-btn" id="deskPlayBtn" aria-label="Play/Pausa" style="color:#fff;">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+        </button>
+        <button class="icon-btn" id="deskNextBtn" aria-label="Siguiente">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+        </button>
+        <span class="player-time" id="deskTime">0:00 / 0:00</span>
       </div>
-      <div class="player-controls">
-        <button class="ctrl-btn" id="miniPlayBtn" aria-label="Play/Pausa">▶</button>
-        <button class="ctrl-btn" id="miniNextBtn" aria-label="Siguiente">⏭</button>
+
+      <!-- Centro: portada + info -->
+      <div class="player-center" id="openModalBtn">
+        <img class="mini-thumb" id="miniThumb" src="" alt="" />
+        <div class="mini-meta">
+          <div class="mini-title" id="miniTitle">-</div>
+          <div class="mini-artist" id="miniArtist">-</div>
+        </div>
+      </div>
+
+      <!-- Derecha: controles móvil / volumen PC -->
+      <div class="player-right">
+        <div class="player-controls-mobile" style="display:flex;align-items:center;gap:2px;">
+          <button class="icon-btn" id="mobPlayBtn" aria-label="Play/Pausa" style="color:#fff;">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+          </button>
+          <button class="icon-btn" id="mobNextBtn" aria-label="Siguiente">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+          </button>
+        </div>
+
+        <div class="desktop-right-tools">
+          <button class="icon-btn" id="miniFavBtn" title="Favorito"></button>
+          <button class="icon-btn" id="miniMuteBtn" title="Silenciar"></button>
+          <input type="range" class="vol-slider" id="miniVolSlider" min="0" max="100" value="100" />
+          <button class="icon-btn" id="expandModalBtn" title="Expandir">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z"/></svg>
+          </button>
+        </div>
       </div>
     </div>
   </div>
 
-  <nav>
-    <button class="nav-btn active" id="tabSearch">
-      <span class="nav-icon">🔍</span>
-      <span>Buscar</span>
+  <!-- Bottom Nav (Móvil) -->
+  <nav class="bottom-nav">
+    <button class="bottom-nav-btn active" id="mobTabSearch">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+      <span>Principal</span>
     </button>
-    <button class="nav-btn" id="tabFavorites">
-      <span class="nav-icon">❤️</span>
+    <button class="bottom-nav-btn" id="mobTabFavorites">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
       <span>Favoritos</span>
     </button>
   </nav>
 
+  <!-- Modal Pantalla Completa -->
   <div class="now-playing-modal" id="nowPlayingModal">
-    <div class="modal-header">
-      <button class="ctrl-btn" id="closeModalBtn">⌄</button>
-      <span style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600;">REPRODUCIENDO</span>
-      <button class="ctrl-btn" id="modalFavBtn">♡</button>
-    </div>
-    <img class="modal-art" id="modalArt" src="" alt="" />
-    <div class="modal-info">
-      <div class="modal-title" id="modalTitle">-</div>
-      <div class="modal-artist" id="modalArtist">-</div>
-    </div>
-    <div class="seek-container">
-      <input type="range" class="seek-slider" id="seekSlider" min="0" max="100" value="0" />
-      <div class="time-row">
-        <span id="currentTime">0:00</span>
-        <span id="totalTime">0:00</span>
+    <div class="modal-inner">
+      <div>
+        <div class="modal-header">
+          <button class="icon-btn" id="closeModalBtn" aria-label="Cerrar">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/></svg>
+          </button>
+          <span style="font-size:0.8rem;letter-spacing:1px;color:var(--text-secondary);font-weight:500;">REPRODUCIENDO</span>
+          <button class="icon-btn" id="modalFavBtn" aria-label="Favorito"></button>
+        </div>
+
+        <img class="modal-art" id="modalArt" src="" alt="" />
+
+        <div class="modal-info">
+          <div class="modal-title" id="modalTitle">-</div>
+          <div class="modal-artist" id="modalArtist">-</div>
+        </div>
       </div>
-    </div>
-    <div class="modal-controls">
-      <button class="ctrl-btn" id="modalPrevBtn" style="font-size:1.7rem;">⏮</button>
-      <button class="modal-play-btn" id="modalPlayBtn">▶</button>
-      <button class="ctrl-btn" id="modalNextBtn" style="font-size:1.7rem;">⏭</button>
+
+      <div>
+        <input type="range" class="seek-slider" id="seekSlider" min="0" max="100" value="0" />
+        <div class="time-row">
+          <span id="currentTime">0:00</span>
+          <span id="totalTime">0:00</span>
+        </div>
+
+        <div class="modal-controls">
+          <button class="icon-btn" id="modalPrevBtn" style="width:48px;height:48px;">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+          </button>
+          <button class="modal-play-btn" id="modalPlayBtn" aria-label="Play/Pausa"></button>
+          <button class="icon-btn" id="modalNextBtn" style="width:48px;height:48px;">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+          </button>
+        </div>
+
+        <div class="modal-volume-row">
+          <button class="icon-btn" id="modalMuteBtn" title="Silenciar"></button>
+          <input type="range" id="modalVolSlider" min="0" max="100" value="100" />
+        </div>
+      </div>
     </div>
   </div>
 
-  <!-- Contenedor oculto del reproductor oficial de YouTube -->
-  <div id="ytPlayerContainer" style="position:fixed; bottom:-200px; left:-200px; width:1px; height:1px; opacity:0; pointer-events:none;">
+  <!-- Reproductor oficial de YouTube oculto -->
+  <div style="position:fixed; bottom:-200px; left:-200px; width:1px; height:1px; opacity:0; pointer-events:none;">
     <div id="ytPlayer"></div>
   </div>
 
-  <!-- API oficial de YouTube IFrame -->
   <script src="https://www.youtube.com/iframe_api"></script>
 
   <script>
     const API_BASE = "https://mi-musica-k4je.onrender.com";
 
+    // Despertar servidor silenciosamente al abrir la app
+    fetch(`${API_BASE}/`).catch(() => {});
+
+    // Íconos SVG reutilizables
+    const ICONS = {
+      play: (s=24) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>`,
+      pause: (s=24) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>`,
+      heartOutline: `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M16.5 3c-1.74 0-3.41.81-4.5 2.09C10.91 3.81 9.24 3 7.5 3 4.42 3 2 5.42 2 8.5c0 3.78 3.4 6.86 8.55 11.54L12 21.35l1.45-1.32C18.6 15.36 22 12.28 22 8.5 22 5.42 19.58 3 16.5 3zm-4.4 15.55l-.1.1-.1-.1C7.14 14.24 4 11.39 4 8.5 4 6.5 5.5 5 7.5 5c1.54 0 3.04.99 3.57 2.36h1.87C13.46 5.99 14.96 5 16.5 5c2 0 3.5 1.5 3.5 3.5 0 2.89-3.14 5.74-7.9 10.05z"/></svg>`,
+      heartFilled: `<svg width="20" height="20" viewBox="0 0 24 24" fill="#ff0033"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`,
+      volHigh: `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>`,
+      volMute: `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>`
+    };
+
     let ytPlayer = null;
     let ytReady = false;
     let pendingVideoId = null;
     let progressTimer = null;
+    let searchDebounceTimer = null;
+    let lastVolume = 100;
+    let isMuted = false;
+    let isPlayingNow = false;
 
     let searchResults = [];
     let favorites = JSON.parse(localStorage.getItem("mi_musica_favs") || "[]");
@@ -513,40 +1012,53 @@
 
     const searchForm = document.getElementById("searchForm");
     const searchInput = document.getElementById("searchInput");
+    const clearSearchBtn = document.getElementById("clearSearchBtn");
     const contentArea = document.getElementById("contentArea");
     const sectionTitle = document.getElementById("sectionTitle");
+    const sectionSub = document.getElementById("sectionSub");
 
     const miniPlayer = document.getElementById("miniPlayer");
     const miniThumb = document.getElementById("miniThumb");
     const miniTitle = document.getElementById("miniTitle");
     const miniArtist = document.getElementById("miniArtist");
-    const miniPlayBtn = document.getElementById("miniPlayBtn");
-    const miniNextBtn = document.getElementById("miniNextBtn");
     const miniProgressFill = document.getElementById("miniProgressFill");
+    const miniProgressTrack = document.getElementById("miniProgressTrack");
+    const miniVolSlider = document.getElementById("miniVolSlider");
+    const miniMuteBtn = document.getElementById("miniMuteBtn");
+    const miniFavBtn = document.getElementById("miniFavBtn");
+    const deskTime = document.getElementById("deskTime");
+
+    const deskPlayBtn = document.getElementById("deskPlayBtn");
+    const mobPlayBtn = document.getElementById("mobPlayBtn");
+    const modalPlayBtn = document.getElementById("modalPlayBtn");
 
     const modal = document.getElementById("nowPlayingModal");
     const modalArt = document.getElementById("modalArt");
     const modalTitle = document.getElementById("modalTitle");
     const modalArtist = document.getElementById("modalArtist");
-    const modalPlayBtn = document.getElementById("modalPlayBtn");
     const modalFavBtn = document.getElementById("modalFavBtn");
+    const modalVolSlider = document.getElementById("modalVolSlider");
+    const modalMuteBtn = document.getElementById("modalMuteBtn");
     const seekSlider = document.getElementById("seekSlider");
     const currentTimeEl = document.getElementById("currentTime");
     const totalTimeEl = document.getElementById("totalTime");
+
+    // Estado inicial de íconos
+    miniMuteBtn.innerHTML = ICONS.volHigh;
+    modalMuteBtn.innerHTML = ICONS.volHigh;
+    miniFavBtn.innerHTML = ICONS.heartOutline;
+    modalFavBtn.innerHTML = ICONS.heartOutline;
+    modalPlayBtn.innerHTML = ICONS.play(36);
 
     function onYouTubeIframeAPIReady() {
       ytPlayer = new YT.Player("ytPlayer", {
         height: "1",
         width: "1",
-        playerVars: {
-          autoplay: 1,
-          controls: 0,
-          playsinline: 1,
-          rel: 0
-        },
+        playerVars: { autoplay: 1, controls: 0, playsinline: 1, rel: 0 },
         events: {
           onReady: () => {
             ytReady = true;
+            ytPlayer.setVolume(lastVolume);
             if (pendingVideoId) {
               ytPlayer.loadVideoById(pendingVideoId);
               pendingVideoId = null;
@@ -572,6 +1084,30 @@
       });
     }
 
+    function applyVolume(val) {
+      const num = Math.max(0, Math.min(100, Number(val)));
+      lastVolume = num > 0 ? num : lastVolume;
+      isMuted = num === 0;
+      miniVolSlider.value = num;
+      modalVolSlider.value = num;
+      const icon = isMuted ? ICONS.volMute : ICONS.volHigh;
+      miniMuteBtn.innerHTML = icon;
+      modalMuteBtn.innerHTML = icon;
+      if (ytReady && ytPlayer && ytPlayer.setVolume) {
+        if (isMuted) ytPlayer.mute();
+        else { ytPlayer.unMute(); ytPlayer.setVolume(num); }
+      }
+    }
+
+    function toggleMute() {
+      applyVolume(isMuted || Number(miniVolSlider.value) === 0 ? (lastVolume || 100) : 0);
+    }
+
+    miniVolSlider.addEventListener("input", (e) => applyVolume(e.target.value));
+    modalVolSlider.addEventListener("input", (e) => applyVolume(e.target.value));
+    miniMuteBtn.addEventListener("click", toggleMute);
+    modalMuteBtn.addEventListener("click", toggleMute);
+
     function startProgressLoop() {
       stopProgressLoop();
       progressTimer = setInterval(() => {
@@ -582,17 +1118,26 @@
         const pct = (cur / dur) * 100;
         miniProgressFill.style.width = pct + "%";
         seekSlider.value = pct;
-        currentTimeEl.textContent = formatTime(cur);
-        totalTimeEl.textContent = formatTime(dur);
+        const curTxt = formatTime(cur);
+        const durTxt = formatTime(dur);
+        currentTimeEl.textContent = curTxt;
+        totalTimeEl.textContent = durTxt;
+        deskTime.textContent = `${curTxt} / ${durTxt}`;
       }, 500);
     }
 
     function stopProgressLoop() {
-      if (progressTimer) {
-        clearInterval(progressTimer);
-        progressTimer = null;
-      }
+      if (progressTimer) { clearInterval(progressTimer); progressTimer = null; }
     }
+
+    miniProgressTrack.addEventListener("click", (e) => {
+      if (!ytReady || !ytPlayer || !ytPlayer.getDuration) return;
+      const dur = ytPlayer.getDuration();
+      if (!dur) return;
+      const rect = miniProgressTrack.getBoundingClientRect();
+      const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      ytPlayer.seekTo(pct * dur, true);
+    });
 
     function formatTime(sec) {
       if (!sec || isNaN(sec)) return "0:00";
@@ -607,21 +1152,27 @@
 
     function toggleFavorite(track) {
       if (!track) return;
-      if (isFav(track.id)) {
-        favorites = favorites.filter(t => t.id !== track.id);
-      } else {
-        favorites.unshift(track);
-      }
+      if (isFav(track.id)) favorites = favorites.filter(t => t.id !== track.id);
+      else favorites.unshift(track);
       localStorage.setItem("mi_musica_favs", JSON.stringify(favorites));
       renderCurrentView();
-      updateFavIcon();
+      updateFavIcons();
     }
 
-    function updateFavIcon() {
+    function updateFavIcons() {
       if (!currentTrack) return;
-      const fav = isFav(currentTrack.id);
-      modalFavBtn.textContent = fav ? "❤️" : "♡";
-      modalFavBtn.style.color = fav ? "#ff0033" : "#fff";
+      const icon = isFav(currentTrack.id) ? ICONS.heartFilled : ICONS.heartOutline;
+      modalFavBtn.innerHTML = icon;
+      miniFavBtn.innerHTML = icon;
+    }
+
+    function setActiveTab(tab) {
+      currentTab = tab;
+      document.getElementById("sideTabSearch").classList.toggle("active", tab === "search");
+      document.getElementById("sideTabFavorites").classList.toggle("active", tab === "favorites");
+      document.getElementById("mobTabSearch").classList.toggle("active", tab === "search");
+      document.getElementById("mobTabFavorites").classList.toggle("active", tab === "favorites");
+      renderCurrentView();
     }
 
     function renderTrackList(list, emptyMsg) {
@@ -634,17 +1185,22 @@
       container.className = "track-list";
 
       list.forEach((track, idx) => {
+        const isActive = currentTrack && currentTrack.id === track.id;
         const item = document.createElement("div");
-        item.className = "track-item" + (currentTrack && currentTrack.id === track.id ? " active" : "");
+        item.className = "track-item" + (isActive ? " active" : "");
 
         const fav = isFav(track.id);
         item.innerHTML = `
-          <img class="track-thumb" src="${track.thumbnail}" loading="lazy" alt="" />
+          <div class="thumb-wrap">
+            <img class="track-thumb" src="${track.thumbnail}" loading="lazy" alt="" />
+            <div class="thumb-overlay">${isActive && isPlayingNow ? ICONS.pause(22) : ICONS.play(22)}</div>
+          </div>
           <div class="track-info">
             <div class="track-title">${track.title}</div>
-            <div class="track-meta">${track.channel}${track.duration ? " • " + formatTime(track.duration) : ""}</div>
+            <div class="track-meta">${track.channel}</div>
           </div>
-          <button class="fav-btn ${fav ? "is-fav" : ""}" title="Favorito">${fav ? "♥" : "♡"}</button>
+          <span class="track-duration">${track.duration ? formatTime(track.duration) : ""}</span>
+          <button class="icon-btn fav-btn ${fav ? "is-fav" : ""}" title="Favorito">${fav ? ICONS.heartFilled : ICONS.heartOutline}</button>
         `;
 
         item.querySelector(".fav-btn").addEventListener("click", (e) => {
@@ -667,35 +1223,65 @@
 
     function renderCurrentView() {
       if (currentTab === "search") {
-        sectionTitle.textContent = "Resultados";
-        renderTrackList(searchResults, "Escribe cualquier canción o artista arriba para empezar a escuchar sin anuncios.");
+        sectionTitle.textContent = searchResults.length ? "Resultados" : "Explorar";
+        sectionSub.textContent = searchResults.length ? `${searchResults.length} canciones` : "";
+        renderTrackList(searchResults, "Escribe el nombre de cualquier canción o artista arriba, o elige una categoría.");
       } else {
-        sectionTitle.textContent = `Tus Favoritos (${favorites.length})`;
-        renderTrackList(favorites, "Aún no tienes canciones en favoritos. Toca el ♡ en cualquier tema.");
+        sectionTitle.textContent = "Tus favoritos";
+        sectionSub.textContent = `${favorites.length} canciones`;
+        renderTrackList(favorites, "Aún no tienes canciones en favoritos. Toca el corazón en cualquier canción.");
       }
     }
 
-    searchForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const q = searchInput.value.trim();
-      if (!q) return;
+    async function performSearch(query) {
+      const q = query.trim();
+      if (q.length < 2) return;
 
-      currentTab = "search";
-      document.getElementById("tabSearch").classList.add("active");
-      document.getElementById("tabFavorites").classList.remove("active");
+      setActiveTab("search");
       sectionTitle.textContent = `Buscando "${q}"...`;
-      contentArea.innerHTML = `<div class="status-msg">Buscando en el catálogo...<br><small>(Si el servidor gratuito estaba dormido, la primera vez puede tardar ~30 s)</small></div>`;
+      sectionSub.textContent = "";
+      contentArea.innerHTML = `<div class="status-msg">Buscando...</div>`;
 
       try {
         const res = await fetch(`${API_BASE}/search?q=${encodeURIComponent(q)}`);
-        if (!res.ok) throw new Error("Error en el servidor");
+        if (!res.ok) throw new Error("Error");
         const data = await res.json();
+        if (searchInput.value.trim() !== q) return;
         searchResults = data.results || [];
         renderCurrentView();
       } catch (err) {
-        sectionTitle.textContent = "Error";
+        sectionTitle.textContent = "Sin conexión";
         contentArea.innerHTML = `<div class="status-msg">No se pudo conectar con el servidor.</div>`;
       }
+    }
+
+    searchInput.addEventListener("input", () => {
+      const val = searchInput.value;
+      clearSearchBtn.classList.toggle("visible", val.length > 0);
+      clearTimeout(searchDebounceTimer);
+      if (val.trim().length < 2) return;
+      searchDebounceTimer = setTimeout(() => performSearch(val), 500);
+    });
+
+    clearSearchBtn.addEventListener("click", () => {
+      searchInput.value = "";
+      clearSearchBtn.classList.remove("visible");
+      searchInput.focus();
+    });
+
+    searchForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      clearTimeout(searchDebounceTimer);
+      performSearch(searchInput.value);
+    });
+
+    document.querySelectorAll(".quick-item").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const q = btn.getAttribute("data-q");
+        searchInput.value = q;
+        clearSearchBtn.classList.add("visible");
+        performSearch(q);
+      });
     });
 
     function playTrack(track) {
@@ -707,32 +1293,28 @@
       modalArt.src = track.thumbnail;
       modalTitle.textContent = track.title;
       modalArtist.textContent = track.channel;
-      updateFavIcon();
+      updateFavIcons();
+      updatePlayButtons(true);
       renderCurrentView();
 
-      if (ytReady && ytPlayer) {
-        ytPlayer.loadVideoById(track.id);
-      } else {
-        pendingVideoId = track.id;
-      }
-      updatePlayButtons(true);
+      if (ytReady && ytPlayer) ytPlayer.loadVideoById(track.id);
+      else pendingVideoId = track.id;
+
       setupMediaSession(track);
     }
 
     function updatePlayButtons(isPlaying) {
-      const icon = isPlaying ? "⏸" : "▶";
-      miniPlayBtn.textContent = icon;
-      modalPlayBtn.textContent = icon;
+      isPlayingNow = isPlaying;
+      deskPlayBtn.innerHTML = isPlaying ? ICONS.pause(32) : ICONS.play(32);
+      mobPlayBtn.innerHTML = isPlaying ? ICONS.pause(26) : ICONS.play(26);
+      modalPlayBtn.innerHTML = isPlaying ? ICONS.pause(36) : ICONS.play(36);
     }
 
     function togglePlay() {
       if (!ytReady || !ytPlayer) return;
       const state = ytPlayer.getPlayerState();
-      if (state === YT.PlayerState.PLAYING) {
-        ytPlayer.pauseVideo();
-      } else {
-        ytPlayer.playVideo();
-      }
+      if (state === YT.PlayerState.PLAYING) ytPlayer.pauseVideo();
+      else ytPlayer.playVideo();
     }
 
     function playNext() {
@@ -767,29 +1349,26 @@
       if (dur) ytPlayer.seekTo((seekSlider.value / 100) * dur, true);
     });
 
-    miniPlayBtn.addEventListener("click", togglePlay);
+    deskPlayBtn.addEventListener("click", togglePlay);
+    mobPlayBtn.addEventListener("click", togglePlay);
     modalPlayBtn.addEventListener("click", togglePlay);
-    miniNextBtn.addEventListener("click", playNext);
+    document.getElementById("deskNextBtn").addEventListener("click", playNext);
+    document.getElementById("deskPrevBtn").addEventListener("click", playPrev);
+    document.getElementById("mobNextBtn").addEventListener("click", playNext);
     document.getElementById("modalNextBtn").addEventListener("click", playNext);
     document.getElementById("modalPrevBtn").addEventListener("click", playPrev);
     modalFavBtn.addEventListener("click", () => toggleFavorite(currentTrack));
+    miniFavBtn.addEventListener("click", () => toggleFavorite(currentTrack));
 
     document.getElementById("openModalBtn").addEventListener("click", () => modal.classList.add("open"));
+    document.getElementById("expandModalBtn").addEventListener("click", () => modal.classList.add("open"));
     document.getElementById("closeModalBtn").addEventListener("click", () => modal.classList.remove("open"));
 
-    document.getElementById("tabSearch").addEventListener("click", () => {
-      currentTab = "search";
-      document.getElementById("tabSearch").classList.add("active");
-      document.getElementById("tabFavorites").classList.remove("active");
-      renderCurrentView();
-    });
-
-    document.getElementById("tabFavorites").addEventListener("click", () => {
-      currentTab = "favorites";
-      document.getElementById("tabFavorites").classList.add("active");
-      document.getElementById("tabSearch").classList.remove("active");
-      renderCurrentView();
-    });
+    document.getElementById("sideTabSearch").addEventListener("click", () => setActiveTab("search"));
+    document.getElementById("sideTabFavorites").addEventListener("click", () => setActiveTab("favorites"));
+    document.getElementById("mobTabSearch").addEventListener("click", () => setActiveTab("search"));
+    document.getElementById("mobTabFavorites").addEventListener("click", () => setActiveTab("favorites"));
+    document.getElementById("brandHome").addEventListener("click", () => setActiveTab("search"));
 
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("sw.js").catch(() => {});

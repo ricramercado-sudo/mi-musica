@@ -490,7 +490,6 @@
     }
     .bottom-nav-btn.active { color: var(--accent); }
 
-    /* Modal Pantalla Completa: ajustado a 100dvh sin scroll en móvil, 2 columnas amplias en PC */
     .now-playing-modal {
       position: fixed;
       inset: 0;
@@ -540,14 +539,9 @@
       gap: 12px;
     }
 
-    /* En PC: vista panorámica de 2 columnas */
     @media (min-width: 900px) {
-      .now-playing-modal {
-        padding: 24px 48px 36px;
-      }
-      .modal-inner {
-        max-width: 1180px;
-      }
+      .now-playing-modal { padding: 24px 48px 36px; }
+      .modal-inner { max-width: 1180px; }
       .modal-body-grid {
         display: grid;
         grid-template-columns: 1.35fr 1fr;
@@ -585,10 +579,7 @@
       transition: opacity 0.2s ease;
     }
     @media (min-width: 900px) {
-      .modal-art {
-        max-height: 62dvh;
-        width: min(460px, 100%);
-      }
+      .modal-art { max-height: 62dvh; width: min(460px, 100%); }
     }
     .modal-art.hidden { opacity: 0; pointer-events: none; }
 
@@ -622,6 +613,34 @@
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
     }
 
+    /* Respaldo de pantalla completa inmersiva para iPhone / móvil */
+    .video-frame-wrap.pseudo-fullscreen {
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100vw !important;
+      height: 100dvh !important;
+      max-height: 100dvh !important;
+      aspect-ratio: auto !important;
+      border-radius: 0 !important;
+      z-index: 9999 !important;
+      background: #000 !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .video-frame-wrap.pseudo-fullscreen #ytPlayerContainer {
+      width: 100% !important;
+      height: auto !important;
+      aspect-ratio: 16 / 9;
+      max-height: 100dvh;
+    }
+    .video-frame-wrap.pseudo-fullscreen .fs-btn {
+      right: calc(16px + env(safe-area-inset-right, 0px));
+      bottom: calc(20px + var(--safe-bottom));
+      width: 42px;
+      height: 42px;
+    }
+
     #ytPlayerContainer { width: 100%; height: 100%; }
     #ytPlayerContainer iframe { width: 100% !important; height: 100% !important; display: block; border: 0; }
 
@@ -638,19 +657,20 @@
       right: 10px;
       bottom: 10px;
       z-index: 6;
-      width: 34px;
-      height: 34px;
+      width: 36px;
+      height: 36px;
       border-radius: 8px;
-      background: rgba(0, 0, 0, 0.65);
-      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(0, 0, 0, 0.68);
+      border: 1px solid rgba(255, 255, 255, 0.25);
       color: #fff;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
       backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
     }
-    .fs-btn:hover { background: rgba(0, 0, 0, 0.85); }
+    .fs-btn:hover { background: rgba(0, 0, 0, 0.9); }
 
     .controls-panel {
       display: flex;
@@ -879,9 +899,7 @@
                 <div id="ytPlayer"></div>
               </div>
               <div class="video-click-shield" id="videoClickShield" title="Play / Pausa"></div>
-              <button class="fs-btn" id="videoFullscreenBtn" title="Pantalla completa" aria-label="Pantalla completa">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
-              </button>
+              <button class="fs-btn" id="videoFullscreenBtn" title="Pantalla completa" aria-label="Pantalla completa"></button>
             </div>
           </div>
         </div>
@@ -968,6 +986,8 @@
       pause: (s=24) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4.5" width="4.4" height="15" rx="1.5"/><rect x="13.6" y="4.5" width="4.4" height="15" rx="1.5"/></svg>`,
       prev: (s=22) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="19 20 9 12 19 4 19 20" fill="currentColor"/><line x1="5" y1="19" x2="5" y2="5"/></svg>`,
       next: (s=22) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4" fill="currentColor"/><line x1="19" y1="5" x2="19" y2="19"/></svg>`,
+      expand: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>`,
+      compress: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/></svg>`,
       shuffle: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>`,
       repeat: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>`,
       heartOutline: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 12.572l-7.5 7.428-7.5-7.428A5 5 0 1 1 12 6.006a5 5 0 1 1 7.5 6.566z"/></svg>`,
@@ -996,6 +1016,8 @@
     let isShuffle = Boolean(savedState.shuffle);
     let repeatMode = savedState.repeatMode || "off";
     let isVideoMode = false;
+    let isPseudoFs = false;
+    let lastSearchQuery = "";
 
     let searchResults = [];
     let relatedTracks = [];
@@ -1080,7 +1102,58 @@
     modalAddPlBtn.innerHTML = ICONS.plus;
     miniFavBtn.innerHTML = ICONS.heartOutline;
     modalFavBtn.innerHTML = ICONS.heartOutline;
+    updateFsIcon();
     updatePlayButtons(false);
+
+    // Ícono dinámico Expandir / Comprimir
+    function updateFsIcon() {
+      const activeFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement || isPseudoFs);
+      videoFullscreenBtn.innerHTML = activeFs ? ICONS.compress : ICONS.expand;
+      videoFullscreenBtn.title = activeFs ? "Salir de pantalla completa" : "Pantalla completa";
+    }
+
+    document.addEventListener("fullscreenchange", updateFsIcon);
+    document.addEventListener("webkitfullscreenchange", updateFsIcon);
+
+    // Pantalla completa compatible con PC y iPhone/móvil
+    videoFullscreenBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const nativeFsEl = document.fullscreenElement || document.webkitFullscreenElement;
+
+      if (isPseudoFs) {
+        isPseudoFs = false;
+        videoFrameWrap.classList.remove("pseudo-fullscreen");
+        updateFsIcon();
+        return;
+      }
+
+      if (nativeFsEl) {
+        if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+        return;
+      }
+
+      if (videoFrameWrap.requestFullscreen) {
+        videoFrameWrap.requestFullscreen().catch(() => {
+          isPseudoFs = true;
+          videoFrameWrap.classList.add("pseudo-fullscreen");
+          updateFsIcon();
+        });
+      } else if (videoFrameWrap.webkitRequestFullscreen) {
+        try {
+          videoFrameWrap.webkitRequestFullscreen();
+        } catch {
+          isPseudoFs = true;
+          videoFrameWrap.classList.add("pseudo-fullscreen");
+          updateFsIcon();
+        }
+      } else {
+        // Respaldo para iOS Safari / Brave iOS
+        isPseudoFs = true;
+        videoFrameWrap.classList.add("pseudo-fullscreen");
+        updateFsIcon();
+      }
+    });
 
     function addRecentSearch(q) {
       const clean = q.trim();
@@ -1124,25 +1197,16 @@
       modeVideoBtn.classList.toggle("active", isVideoMode);
       modalArt.classList.toggle("hidden", isVideoMode);
       videoSlot.classList.toggle("visible", isVideoMode);
+      if (!isVideoMode && isPseudoFs) {
+        isPseudoFs = false;
+        videoFrameWrap.classList.remove("pseudo-fullscreen");
+        updateFsIcon();
+      }
     }
 
     modeAudioBtn.addEventListener("click", () => setMediaMode("audio"));
     modeVideoBtn.addEventListener("click", () => setMediaMode("video"));
     videoClickShield.addEventListener("click", togglePlay);
-
-    // Pantalla completa para Video (PC y móvil)
-    videoFullscreenBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      const target = videoFrameWrap;
-      const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
-      if (!fsEl) {
-        if (target.requestFullscreen) target.requestFullscreen().catch(() => {});
-        else if (target.webkitRequestFullscreen) target.webkitRequestFullscreen();
-      } else {
-        if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
-        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
-      }
-    });
 
     function saveState() {
       localStorage.setItem("jr_music_state", JSON.stringify({
@@ -1163,17 +1227,24 @@
       localStorage.setItem("jr_music_history", JSON.stringify(history));
     }
 
-    // Cola inteligente tipo Radio (evita repetir el mismo título/versión al buscar)
+    // Construye sugerencias fieles al mismo artista y género (evita perreo/pop al buscar huayno, etc.)
     async function buildRadioQueue(seedTrack, autoFillQueue = false) {
-      if (!seedTrack || !seedTrack.channel) return;
-      const cleanArtist = seedTrack.channel
+      if (!seedTrack) return;
+      const rawChannel = (seedTrack.channel || "")
         .replace(/-\s*Topic/i, "")
-        .replace(/VEVO|Official|Oficial|Music|Canal/gi, "")
+        .replace(/VEVO|Official|Oficial|Music|Canal|Producciones|Records|TV/gi, "")
         .trim();
-      if (!cleanArtist || cleanArtist.toLowerCase() === "desconocido") return;
+
+      const genreHints = ["huayno", "cumbia", "salsa", "bachata", "rock", "balada", "folklore", "chicha", "huaylas", "marisol", "yarita", "sonia", "grupo 5", "corazon serrano", "rbd"];
+      const combinedText = `${lastSearchQuery} ${seedTrack.title} ${rawChannel}`.toLowerCase();
+      const matchedGenre = genreHints.find(g => combinedText.includes(g)) || "";
+
+      const querySeed = rawChannel && rawChannel.length > 2
+        ? `${rawChannel} ${matchedGenre} canciones`.trim()
+        : `${lastSearchQuery || seedTrack.title.split(/[-–(|]/)[0]} ${matchedGenre}`.trim();
 
       try {
-        const res = await fetch(`${API_BASE}/search?q=${encodeURIComponent(cleanArtist + " exitos mix")}`);
+        const res = await fetch(`${API_BASE}/search?q=${encodeURIComponent(querySeed)}`);
         if (!res.ok) return;
         const data = await res.json();
         const seedTitleKey = seedTrack.title.toLowerCase().split(/[-–(|]/)[0].trim().slice(0, 14);
@@ -1567,12 +1638,10 @@
 
         item.addEventListener("click", () => {
           if (options.isSearch) {
-            // Desde búsqueda: cola inteligente con artista/género similar en vez de repetir el mismo título
             queue = [track];
             currentIndex = 0;
             playTrack(track, true);
           } else {
-            // Desde Playlist, Favoritos o Historial: respeta el orden de la lista
             queue = [...list];
             currentIndex = idx;
             playTrack(track, false);
@@ -1774,6 +1843,7 @@
     async function performSearch(query, saveRecent = false) {
       const q = query.trim();
       if (q.length < 2) return;
+      lastSearchQuery = q;
       if (saveRecent) addRecentSearch(q);
 
       setActiveTab("search");
@@ -1919,6 +1989,11 @@
       const tag = (e.target.tagName || "").toLowerCase();
       if (tag === "input" || tag === "textarea") return;
       if (e.code === "Space") { e.preventDefault(); togglePlay(); }
+      else if (e.code === "Escape" && isPseudoFs) {
+        isPseudoFs = false;
+        videoFrameWrap.classList.remove("pseudo-fullscreen");
+        updateFsIcon();
+      }
       else if (e.code === "ArrowRight" && e.shiftKey) playNext(false);
       else if (e.code === "ArrowLeft" && e.shiftKey) playPrev();
       else if (e.code === "ArrowRight" && ytReady && ytPlayer) ytPlayer.seekTo((ytPlayer.getCurrentTime() || 0) + 10, true);
@@ -1929,6 +2004,7 @@
     let touchStartY = 0;
     modal.addEventListener("touchstart", (e) => { touchStartY = e.touches[0].clientY; }, { passive: true });
     modal.addEventListener("touchend", (e) => {
+      if (isPseudoFs) return;
       const diff = e.changedTouches[0].clientY - touchStartY;
       if (diff > 90 && modal.scrollTop <= 0) modal.classList.remove("open");
     }, { passive: true });

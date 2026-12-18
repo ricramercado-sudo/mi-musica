@@ -1,0 +1,9 @@
+{
+  "name": "Mi Música",
+  "short_name": "Mi Música",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#030303",
+  "theme_color": "#030303",
+  "orientation": "portrait"
+}

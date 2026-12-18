@@ -488,11 +488,21 @@
     </div>
   </div>
 
-  <audio id="audioEl" playsinline preload="auto"></audio>
+  <!-- Contenedor oculto del reproductor oficial de YouTube -->
+  <div id="ytPlayerContainer" style="position:fixed; bottom:-200px; left:-200px; width:1px; height:1px; opacity:0; pointer-events:none;">
+    <div id="ytPlayer"></div>
+  </div>
+
+  <!-- API oficial de YouTube IFrame -->
+  <script src="https://www.youtube.com/iframe_api"></script>
 
   <script>
-    // === PASO 3: Cambia este enlace por el que te dio Render (sin / al final) ===
     const API_BASE = "https://mi-musica-k4je.onrender.com";
+
+    let ytPlayer = null;
+    let ytReady = false;
+    let pendingVideoId = null;
+    let progressTimer = null;
 
     let searchResults = [];
     let favorites = JSON.parse(localStorage.getItem("mi_musica_favs") || "[]");
@@ -501,7 +511,6 @@
     let currentTab = "search";
     let currentTrack = null;
 
-    const audio = document.getElementById("audioEl");
     const searchForm = document.getElementById("searchForm");
     const searchInput = document.getElementById("searchInput");
     const contentArea = document.getElementById("contentArea");
@@ -524,6 +533,66 @@
     const seekSlider = document.getElementById("seekSlider");
     const currentTimeEl = document.getElementById("currentTime");
     const totalTimeEl = document.getElementById("totalTime");
+
+    function onYouTubeIframeAPIReady() {
+      ytPlayer = new YT.Player("ytPlayer", {
+        height: "1",
+        width: "1",
+        playerVars: {
+          autoplay: 1,
+          controls: 0,
+          playsinline: 1,
+          rel: 0
+        },
+        events: {
+          onReady: () => {
+            ytReady = true;
+            if (pendingVideoId) {
+              ytPlayer.loadVideoById(pendingVideoId);
+              pendingVideoId = null;
+            }
+          },
+          onStateChange: (e) => {
+            if (e.data === YT.PlayerState.PLAYING) {
+              updatePlayButtons(true);
+              startProgressLoop();
+            } else if (e.data === YT.PlayerState.PAUSED) {
+              updatePlayButtons(false);
+              stopProgressLoop();
+            } else if (e.data === YT.PlayerState.ENDED) {
+              stopProgressLoop();
+              playNext();
+            }
+          },
+          onError: () => {
+            miniTitle.textContent = "Este video no permite reproducción";
+            updatePlayButtons(false);
+          }
+        }
+      });
+    }
+
+    function startProgressLoop() {
+      stopProgressLoop();
+      progressTimer = setInterval(() => {
+        if (!ytReady || !ytPlayer || !ytPlayer.getDuration) return;
+        const dur = ytPlayer.getDuration();
+        const cur = ytPlayer.getCurrentTime();
+        if (!dur) return;
+        const pct = (cur / dur) * 100;
+        miniProgressFill.style.width = pct + "%";
+        seekSlider.value = pct;
+        currentTimeEl.textContent = formatTime(cur);
+        totalTimeEl.textContent = formatTime(dur);
+      }, 500);
+    }
+
+    function stopProgressLoop() {
+      if (progressTimer) {
+        clearInterval(progressTimer);
+        progressTimer = null;
+      }
+    }
 
     function formatTime(sec) {
       if (!sec || isNaN(sec)) return "0:00";
@@ -625,15 +694,15 @@
         renderCurrentView();
       } catch (err) {
         sectionTitle.textContent = "Error";
-        contentArea.innerHTML = `<div class="status-msg">No se pudo conectar con el servidor.<br>Revisa que tu URL en <b>API_BASE</b> sea correcta.</div>`;
+        contentArea.innerHTML = `<div class="status-msg">No se pudo conectar con el servidor.</div>`;
       }
     });
 
-    async function playTrack(track) {
+    function playTrack(track) {
       currentTrack = track;
       miniPlayer.classList.add("visible");
       miniThumb.src = track.thumbnail;
-      miniTitle.textContent = "Cargando: " + track.title;
+      miniTitle.textContent = track.title;
       miniArtist.textContent = track.channel;
       modalArt.src = track.thumbnail;
       modalTitle.textContent = track.title;
@@ -641,20 +710,13 @@
       updateFavIcon();
       renderCurrentView();
 
-      try {
-        const res = await fetch(`${API_BASE}/stream?video_id=${encodeURIComponent(track.id)}`);
-        if (!res.ok) throw new Error("No se pudo obtener el audio");
-        const data = await res.json();
-
-        audio.src = data.stream_url;
-        await audio.play();
-        miniTitle.textContent = track.title;
-        updatePlayButtons(true);
-        setupMediaSession(track);
-      } catch (err) {
-        miniTitle.textContent = "Error al reproducir";
-        updatePlayButtons(false);
+      if (ytReady && ytPlayer) {
+        ytPlayer.loadVideoById(track.id);
+      } else {
+        pendingVideoId = track.id;
       }
+      updatePlayButtons(true);
+      setupMediaSession(track);
     }
 
     function updatePlayButtons(isPlaying) {
@@ -664,11 +726,12 @@
     }
 
     function togglePlay() {
-      if (!audio.src) return;
-      if (audio.paused) {
-        audio.play();
+      if (!ytReady || !ytPlayer) return;
+      const state = ytPlayer.getPlayerState();
+      if (state === YT.PlayerState.PLAYING) {
+        ytPlayer.pauseVideo();
       } else {
-        audio.pause();
+        ytPlayer.playVideo();
       }
     }
 
@@ -691,28 +754,17 @@
           artist: track.channel,
           artwork: [{ src: track.thumbnail, sizes: "480x360", type: "image/jpeg" }]
         });
-        navigator.mediaSession.setActionHandler("play", () => audio.play());
-        navigator.mediaSession.setActionHandler("pause", () => audio.pause());
+        navigator.mediaSession.setActionHandler("play", () => ytPlayer && ytPlayer.playVideo());
+        navigator.mediaSession.setActionHandler("pause", () => ytPlayer && ytPlayer.pauseVideo());
         navigator.mediaSession.setActionHandler("previoustrack", playPrev);
         navigator.mediaSession.setActionHandler("nexttrack", playNext);
       }
     }
 
-    audio.addEventListener("play", () => updatePlayButtons(true));
-    audio.addEventListener("pause", () => updatePlayButtons(false));
-    audio.addEventListener("ended", playNext);
-    audio.addEventListener("timeupdate", () => {
-      if (!audio.duration) return;
-      const pct = (audio.currentTime / audio.duration) * 100;
-      miniProgressFill.style.width = pct + "%";
-      seekSlider.value = pct;
-      currentTimeEl.textContent = formatTime(audio.currentTime);
-      totalTimeEl.textContent = formatTime(audio.duration);
-    });
-
     seekSlider.addEventListener("input", () => {
-      if (!audio.duration) return;
-      audio.currentTime = (seekSlider.value / 100) * audio.duration;
+      if (!ytReady || !ytPlayer || !ytPlayer.getDuration) return;
+      const dur = ytPlayer.getDuration();
+      if (dur) ytPlayer.seekTo((seekSlider.value / 100) * dur, true);
     });
 
     miniPlayBtn.addEventListener("click", togglePlay);

@@ -613,7 +613,6 @@
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
     }
 
-    /* Respaldo de pantalla completa inmersiva para iPhone / móvil */
     .video-frame-wrap.pseudo-fullscreen {
       position: fixed !important;
       inset: 0 !important;
@@ -1105,7 +1104,6 @@
     updateFsIcon();
     updatePlayButtons(false);
 
-    // Ícono dinámico Expandir / Comprimir
     function updateFsIcon() {
       const activeFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement || isPseudoFs);
       videoFullscreenBtn.innerHTML = activeFs ? ICONS.compress : ICONS.expand;
@@ -1115,7 +1113,6 @@
     document.addEventListener("fullscreenchange", updateFsIcon);
     document.addEventListener("webkitfullscreenchange", updateFsIcon);
 
-    // Pantalla completa compatible con PC y iPhone/móvil
     videoFullscreenBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       const nativeFsEl = document.fullscreenElement || document.webkitFullscreenElement;
@@ -1148,7 +1145,6 @@
           updateFsIcon();
         }
       } else {
-        // Respaldo para iOS Safari / Brave iOS
         isPseudoFs = true;
         videoFrameWrap.classList.add("pseudo-fullscreen");
         updateFsIcon();
@@ -1227,36 +1223,64 @@
       localStorage.setItem("jr_music_history", JSON.stringify(history));
     }
 
-    // Construye sugerencias fieles al mismo artista y género (evita perreo/pop al buscar huayno, etc.)
     async function buildRadioQueue(seedTrack, autoFillQueue = false) {
       if (!seedTrack) return;
+
       const rawChannel = (seedTrack.channel || "")
         .replace(/-\s*Topic/i, "")
         .replace(/VEVO|Official|Oficial|Music|Canal|Producciones|Records|TV/gi, "")
         .trim();
 
-      const genreHints = ["huayno", "cumbia", "salsa", "bachata", "rock", "balada", "folklore", "chicha", "huaylas", "marisol", "yarita", "sonia", "grupo 5", "corazon serrano", "rbd"];
       const combinedText = `${lastSearchQuery} ${seedTrack.title} ${rawChannel}`.toLowerCase();
-      const matchedGenre = genreHints.find(g => combinedText.includes(g)) || "";
 
-      const querySeed = rawChannel && rawChannel.length > 2
-        ? `${rawChannel} ${matchedGenre} canciones`.trim()
-        : `${lastSearchQuery || seedTrack.title.split(/[-–(|]/)[0]} ${matchedGenre}`.trim();
+      const priorityTerms = [
+        "marisol cavero", "yarita lizeth", "sonia morales", "grupo 5", "corazon serrano",
+        "rbd", "agua marina", "armonia 10", "anita santivañez", "dina paucar",
+        "huayno", "huaylas", "cumbia", "salsa", "bachata", "rock", "balada", "folklore"
+      ];
+      const matchedPriority = priorityTerms.find(term => combinedText.includes(term));
 
-      try {
-        const res = await fetch(`${API_BASE}/search?q=${encodeURIComponent(querySeed)}`);
-        if (!res.ok) return;
-        const data = await res.json();
-        const seedTitleKey = seedTrack.title.toLowerCase().split(/[-–(|]/)[0].trim().slice(0, 14);
-        const existingIds = new Set(queue.map(t => t.id));
-        existingIds.add(seedTrack.id);
+      let queryCandidates = [];
+      if (matchedPriority) {
+        queryCandidates.push(`${matchedPriority} exitos`);
+      }
+      if (lastSearchQuery && lastSearchQuery.length >= 3) {
+        queryCandidates.push(`${lastSearchQuery} mix`);
+      }
+      if (rawChannel && rawChannel.length > 2) {
+        queryCandidates.push(`${rawChannel} canciones`);
+      }
+      const titleClean = seedTrack.title.replace(/[()[\]|–-]/g, " ").trim().split(/\s+/).slice(0, 3).join(" ");
+      if (titleClean.length >= 4) {
+        queryCandidates.push(titleClean);
+      }
 
-        const fresh = (data.results || []).filter(t => {
-          if (!t.id || existingIds.has(t.id)) return false;
-          if (seedTitleKey.length >= 4 && t.title.toLowerCase().includes(seedTitleKey)) return false;
-          return true;
-        }).slice(0, 12);
+      queryCandidates = [...new Set(queryCandidates)];
 
+      const seedTitleKey = seedTrack.title.toLowerCase().split(/[-–(|]/)[0].trim().slice(0, 14);
+      const existingIds = new Set(queue.map(t => t.id));
+      existingIds.add(seedTrack.id);
+
+      let fresh = [];
+
+      for (const q of queryCandidates) {
+        try {
+          const res = await fetch(`${API_BASE}/search?q=${encodeURIComponent(q)}`);
+          if (!res.ok) continue;
+          const data = await res.json();
+          const candidates = (data.results || []).filter(t => {
+            if (!t.id || existingIds.has(t.id)) return false;
+            if (seedTitleKey.length >= 4 && t.title.toLowerCase().includes(seedTitleKey)) return false;
+            return true;
+          });
+          if (candidates.length) {
+            fresh = candidates.slice(0, 12);
+            break;
+          }
+        } catch {}
+      }
+
+      if (fresh.length) {
         if (autoFillQueue) {
           queue = [seedTrack, ...fresh];
           currentIndex = 0;
@@ -1265,9 +1289,8 @@
         } else {
           relatedTracks = fresh.slice(0, 8);
         }
-
         if (queueBackdrop.classList.contains("open")) renderQueueDrawer();
-      } catch {}
+      }
     }
 
     function moveArrayItem(arr, fromIdx, toIdx) {

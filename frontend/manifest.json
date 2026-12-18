@@ -1,9 +1,16 @@
 {
-  "name": "Mi Música",
-  "short_name": "Mi Música",
-  "start_url": "./index.html",
+  "name": "JR Music",
+  "short_name": "JR Music",
+  "start_url": "./",
   "display": "standalone",
   "background_color": "#030303",
   "theme_color": "#030303",
-  "orientation": "portrait"
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
 }

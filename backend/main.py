@@ -44,7 +44,12 @@ def get_stream(video_id: str = Query(..., min_length=5)):
     ydl_opts = {
         "quiet": True,
         "skip_download": True,
-        "format": "bestaudio[ext=m4a]/bestaudio/best",
+        "format": "bestaudio/best",
+        "extractor_args": {
+            "youtube": {
+                "player_client": ["android", "ios", "web"]
+            }
+        },
     }
     try:
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:

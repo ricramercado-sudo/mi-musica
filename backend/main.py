@@ -113,29 +113,25 @@ def search(q: str = Query(..., min_length=1)):
     return payload
 
 
-@app.get("/related")
-def related(
-    id: str = Query(..., min_length=11, max_length=11),
-    limit: int = Query(25, ge=5, le=40),
-):
-    """Radio de YouTube Music a partir de una canción."""
-    key = f"related:{id}:{limit}"
-    cached = cache_get(key)
-    if cached:
-        return cached
+_ytm_down_until = 0
 
+
+def related_from_ytmusic(video_id, limit):
+    """Intento 1: radio de YouTube Music."""
+    global _ytm_down_until
+    if time.time() < _ytm_down_until:
+        raise RuntimeError("en pausa tras un fallo reciente")
     try:
-        data = get_ytm().get_watch_playlist(videoId=id, radio=True, limit=limit)
-    except Exception as e:
-        raise HTTPException(status_code=502, detail=f"Relacionadas no disponible: {e}")
+        data = get_ytm().get_watch_playlist(videoId=video_id, radio=True, limit=limit)
+    except Exception:
+        _ytm_down_until = time.time() + 600  # no reintentar por 10 minutos
+        raise
 
     results = []
-    seen = {id}
     for t in data.get("tracks", []):
         vid = t.get("videoId")
-        if not vid or vid in seen:
+        if not vid:
             continue
-        seen.add(vid)
         names = [a.get("name") for a in (t.get("artists") or []) if a.get("name")]
         results.append(
             {
@@ -146,10 +142,74 @@ def related(
                 "thumbnail": thumb(vid),
             }
         )
+    return results
 
-    if not results:
-        raise HTTPException(status_code=502, detail="Sin canciones relacionadas")
 
-    payload = {"results": results, "source": "ytmusic"}
-    cache_set(key, payload, 1800)  # 30 minutos
-    return payload
+def related_from_mix(video_id, limit):
+    """Intento 2: el Mix automático de YouTube (list=RD...)."""
+    opts = {
+        "quiet": True,
+        "skip_download": True,
+        "extract_flat": "in_playlist",
+        "playlist_items": f"1-{limit + 1}",
+    }
+    url = f"https://www.youtube.com/watch?v={video_id}&list=RD{video_id}"
+    with yt_dlp.YoutubeDL(opts) as ydl:
+        info = ydl.extract_info(url, download=False)
+
+    results = []
+    for entry in info.get("entries") or []:
+        if not entry:
+            continue
+        vid = entry.get("id")
+        if not vid or len(vid) != 11:
+            continue
+        results.append(
+            {
+                "id": vid,
+                "title": entry.get("title"),
+                "channel": entry.get("uploader") or entry.get("channel") or "Desconocido",
+                "duration": entry.get("duration"),
+                "thumbnail": thumb(vid),
+            }
+        )
+    return results
+
+
+@app.get("/related")
+def related(
+    id: str = Query(..., min_length=11, max_length=11),
+    limit: int = Query(25, ge=5, le=40),
+):
+    """Canciones relacionadas: prueba YouTube Music y luego el Mix de YouTube."""
+    key = f"related:{id}:{limit}"
+    cached = cache_get(key)
+    if cached:
+        return cached
+
+    errors = []
+    for source, fn in (("ytmusic", related_from_ytmusic), ("yt-mix", related_from_mix)):
+        try:
+            raw = fn(id, limit)
+        except Exception as e:
+            errors.append(f"{source}: {e}")
+            continue
+
+        results = []
+        seen = {id}
+        for r in raw:
+            if r["id"] in seen:
+                continue
+            seen.add(r["id"])
+            results.append(r)
+
+        if results:
+            payload = {"results": results[:limit], "source": source}
+            cache_set(key, payload, 1800)  # 30 minutos
+            return payload
+        errors.append(f"{source}: sin resultados")
+
+    raise HTTPException(
+        status_code=502,
+        detail="Relacionadas no disponible | " + " | ".join(errors),
+    )
